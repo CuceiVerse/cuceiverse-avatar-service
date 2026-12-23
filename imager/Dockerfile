@@ -12,13 +12,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-RUN git clone --depth 1 https://github.com/billsonnn/nitro-imager.git /src/nitro-imager
 WORKDIR /src/nitro-imager
-
-RUN npm install
+# Se usa el codigo de este repo: el original no tiene estas correcciones.
+COPY package*.json tsconfig.json config.json index.ts ./
+RUN npm ci
+COPY src ./src
 RUN npm run build
 
 FROM node:16-bullseye AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends \
+  libcairo2 \
+  libpango-1.0-0 \
+  libpangocairo-1.0-0 \
+  libjpeg62-turbo \
+  libgif7 \
+  librsvg2-2 \
+  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /src/nitro-imager /app
 ENV NODE_ENV=production
